@@ -1,0 +1,11 @@
+[
+  { "id": "cat-001", "name": "办公设备", "parentId": null, "sort": 1 },
+  { "id": "cat-002", "name": "IT设备", "parentId": null, "sort": 2 },
+  { "id": "cat-003", "name": "笔记本电脑", "parentId": "cat-001", "sort": 1 },
+  { "id": "cat-004", "name": "服务器", "parentId": "cat-002", "sort": 1 },
+  { "id": "cat-005", "name": "打印机", "parentId": "cat-001", "sort": 2 },
+  { "id": "cat-006", "name": "网络设备", "parentId": "cat-002", "sort": 2 },
+  { "id": "cat-007", "name": "办公家具", "parentId": null, "sort": 3 },
+  { "id": "cat-008", "name": "空调", "parentId": null, "sort": 4 },
+  { "id": "cat-009", "name": "投影设备", "parentId": "cat-001", "sort": 3 }
+]

@@ -1,125 +1,87 @@
 <template>
     <div>
+        <!-- 资产统计卡片 -->
         <el-row :gutter="20" class="mgb20">
             <el-col :span="6">
                 <el-card shadow="hover" body-class="card-body">
-                    <el-icon class="card-icon bg1">
-                        <User />
-                    </el-icon>
+                    <el-icon class="card-icon bg1"><Box /></el-icon>
                     <div class="card-content">
-                        <countup class="card-num color1" :end="6666" />
-                        <div>用户访问量</div>
+                        <countup class="card-num color1" :end="stats.total" />
+                        <div>资产总数</div>
                     </div>
                 </el-card>
             </el-col>
             <el-col :span="6">
                 <el-card shadow="hover" body-class="card-body">
-                    <el-icon class="card-icon bg2">
-                        <ChatDotRound />
-                    </el-icon>
+                    <el-icon class="card-icon bg2"><CircleCheckFilled /></el-icon>
                     <div class="card-content">
-                        <countup class="card-num color2" :end="168" />
-                        <div>系统消息</div>
+                        <countup class="card-num color2" :end="stats.inUse" />
+                        <div>在用资产</div>
                     </div>
                 </el-card>
             </el-col>
             <el-col :span="6">
                 <el-card shadow="hover" body-class="card-body">
-                    <el-icon class="card-icon bg3">
-                        <Goods />
-                    </el-icon>
+                    <el-icon class="card-icon bg3"><WarningFilled /></el-icon>
                     <div class="card-content">
-                        <countup class="card-num color3" :end="8888" />
-                        <div>商品数量</div>
+                        <countup class="card-num color3" :end="stats.repairing" />
+                        <div>维修中</div>
                     </div>
                 </el-card>
             </el-col>
             <el-col :span="6">
                 <el-card shadow="hover" body-class="card-body">
-                    <el-icon class="card-icon bg4">
-                        <ShoppingCartFull />
-                    </el-icon>
+                    <el-icon class="card-icon bg4"><RemoveFilled /></el-icon>
                     <div class="card-content">
-                        <countup class="card-num color4" :end="568" />
-                        <div>今日订单量</div>
+                        <countup class="card-num color4" :end="stats.scrapped" />
+                        <div>已报废</div>
                     </div>
                 </el-card>
             </el-col>
         </el-row>
 
+        <!-- 图表区 -->
         <el-row :gutter="20" class="mgb20">
-            <el-col :span="18">
+            <el-col :span="12">
                 <el-card shadow="hover">
                     <div class="card-header">
-                        <p class="card-header-title">订单动态</p>
-                        <p class="card-header-desc">最近一周订单状态，包括订单成交量和订单退货量</p>
+                        <p class="card-header-title">资产状态分布</p>
                     </div>
-                    <v-chart class="chart" :option="dashOpt1" />
+                    <v-chart class="chart" :option="statusChartOpt" />
                 </el-card>
             </el-col>
-            <el-col :span="6">
+            <el-col :span="12">
                 <el-card shadow="hover">
                     <div class="card-header">
-                        <p class="card-header-title">品类分布</p>
-                        <p class="card-header-desc">最近一个月销售商品的品类情况</p>
+                        <p class="card-header-title">部门资产统计</p>
                     </div>
-                    <v-chart class="chart" :option="dashOpt2" />
+                    <v-chart class="chart" :option="deptChartOpt" />
                 </el-card>
             </el-col>
         </el-row>
+
+        <!-- 最新资产列表 -->
         <el-row :gutter="20">
-            <el-col :span="7">
-                <el-card shadow="hover" :body-style="{ height: '400px' }">
+            <el-col :span="24">
+                <el-card shadow="hover">
                     <div class="card-header">
-                        <p class="card-header-title">时间线</p>
-                        <p class="card-header-desc">最新的销售动态和活动信息</p>
+                        <p class="card-header-title">最新入库资产</p>
                     </div>
-                    <el-timeline>
-                        <el-timeline-item v-for="(activity, index) in activities" :key="index" :color="activity.color">
-                            <div class="timeline-item">
-                                <div>
-                                    <p>{{ activity.content }}</p>
-                                    <p class="timeline-desc">{{ activity.description }}</p>
-                                </div>
-                                <div class="timeline-time">{{ activity.timestamp }}</div>
-                            </div>
-                        </el-timeline-item>
-                    </el-timeline>
-                </el-card>
-            </el-col>
-            <el-col :span="10">
-                <el-card shadow="hover" :body-style="{ height: '400px' }">
-                    <div class="card-header">
-                        <p class="card-header-title">渠道统计</p>
-                        <p class="card-header-desc">最近一个月的订单来源统计</p>
-                    </div>
-                    <v-chart class="map-chart" :option="mapOptions" />
-                </el-card>
-            </el-col>
-            <el-col :span="7">
-                <el-card shadow="hover" :body-style="{ height: '400px' }">
-                    <div class="card-header">
-                        <p class="card-header-title">排行榜</p>
-                        <p class="card-header-desc">销售商品的热门榜单Top5</p>
-                    </div>
-                    <div>
-                        <div class="rank-item" v-for="(rank, index) in ranks">
-                            <div class="rank-item-avatar">{{ index + 1 }}</div>
-                            <div class="rank-item-content">
-                                <div class="rank-item-top">
-                                    <div class="rank-item-title">{{ rank.title }}</div>
-                                    <div class="rank-item-desc">销量：{{ rank.value }}</div>
-                                </div>
-                                <el-progress
-                                    :show-text="false"
-                                    striped
-                                    :stroke-width="10"
-                                    :percentage="rank.percent"
-                                    :color="rank.color"
-                                />
-                            </div>
-                        </div>
-                    </div>
+                    <el-table :data="recentAssets" border style="width: 100%">
+                        <el-table-column prop="id" label="资产编号" width="180" />
+                        <el-table-column prop="name" label="资产名称" />
+                        <el-table-column prop="categoryName" label="分类" />
+                        <el-table-column prop="departmentName" label="所属部门" />
+                        <el-table-column prop="custodianName" label="保管人" width="100" />
+                        <el-table-column prop="status" label="状态" width="100">
+                            <template #default="{ row }">
+                                <el-tag :type="getAssetStatusTagType(row.status)">
+                                    {{ getAssetStatusText(row.status) }}
+                                </el-tag>
+                            </template>
+                        </el-table-column>
+                        <el-table-column prop="purchaseDate" label="购置日期" width="120" />
+                    </el-table>
                 </el-card>
             </el-col>
         </el-row>
@@ -127,98 +89,66 @@
 </template>
 
 <script setup lang="ts" name="dashboard">
+import { ref, reactive, onMounted } from 'vue';
 import countup from '@/components/countup.vue';
-import { use, registerMap } from 'echarts/core';
-import { BarChart, LineChart, PieChart, MapChart } from 'echarts/charts';
-import {
-    GridComponent,
-    TooltipComponent,
-    LegendComponent,
-    TitleComponent,
-    VisualMapComponent,
-} from 'echarts/components';
-import { CanvasRenderer } from 'echarts/renderers';
+import { Box, CircleCheckFilled, WarningFilled, RemoveFilled } from '@element-plus/icons-vue';
 import VChart from 'vue-echarts';
-import { dashOpt1, dashOpt2, mapOptions } from './chart/options';
-import chinaMap from '@/utils/china';
-use([
-    CanvasRenderer,
-    BarChart,
-    GridComponent,
-    LineChart,
-    PieChart,
-    TooltipComponent,
-    LegendComponent,
-    TitleComponent,
-    VisualMapComponent,
-    MapChart,
-]);
-registerMap('china', chinaMap);
-const activities = [
-    {
-        content: '收藏商品',
-        description: 'xxx收藏了你的商品，就是不买',
-        timestamp: '30分钟前',
-        color: '#00bcd4',
-    },
-    {
-        content: '用户评价',
-        description: 'xxx给了某某商品一个差评，吐血啊',
-        timestamp: '55分钟前',
-        color: '#1ABC9C',
-    },
-    {
-        content: '订单提交',
-        description: 'xxx提交了订单，快去收钱吧',
-        timestamp: '1小时前',
-        color: '#3f51b5',
-    },
-    {
-        content: '退款申请',
-        description: 'xxx申请了仅退款，又要亏钱了',
-        timestamp: '15小时前',
-        color: '#f44336',
-    },
-    {
-        content: '商品上架',
-        description: '运营专员瞒着你上架了一辆飞机',
-        timestamp: '1天前',
-        color: '#009688',
-    },
-];
+import { use, registerMap } from 'echarts/core';
+import { BarChart, LineChart, PieChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent, LegendComponent, TitleComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
+import { getAssetList } from '@/api/modules/asset';
+import type { Asset } from '@/types/asset';
+import { getAssetStatusText, getAssetStatusTagType } from '@/composables/useAsset';
 
-const ranks = [
-    {
-        title: '手机',
-        value: 10000,
-        percent: 80,
-        color: '#f25e43',
-    },
-    {
-        title: '电脑',
-        value: 8000,
-        percent: 70,
-        color: '#00bcd4',
-    },
-    {
-        title: '相机',
-        value: 6000,
-        percent: 60,
-        color: '#64d572',
-    },
-    {
-        title: '衣服',
-        value: 5000,
-        percent: 55,
-        color: '#e9a745',
-    },
-    {
-        title: '书籍',
-        value: 4000,
-        percent: 50,
-        color: '#009688',
-    },
-];
+use([CanvasRenderer, BarChart, LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent]);
+
+const stats = reactive({ total: 0, inUse: 0, repairing: 0, scrapped: 0 });
+const recentAssets = ref<Asset[]>([]);
+
+const statusChartOpt = ref({});
+const deptChartOpt = ref({});
+
+onMounted(async () => {
+    const res = await getAssetList();
+    const list: Asset[] = res.data || [];
+
+    stats.total = list.length;
+    stats.inUse = list.filter((a) => a.status === 'in_use').length;
+    stats.repairing = list.filter((a) => a.status === 'repairing').length;
+    stats.scrapped = list.filter((a) => a.status === 'scrapped').length;
+
+    recentAssets.value = list.slice(0, 5);
+
+    // 资产状态饼图
+    statusChartOpt.value = {
+        tooltip: { trigger: 'item' },
+        legend: { bottom: '0%' },
+        series: [{
+            type: 'pie',
+            radius: ['40%', '70%'],
+            data: [
+                { value: stats.inUse, name: '在用' },
+                { value: list.filter((a) => a.status === 'idle').length, name: '闲置' },
+                { value: stats.repairing, name: '维修中' },
+                { value: stats.scrapped, name: '已报废' },
+                { value: list.filter((a) => a.status === 'transferred').length, name: '已调拨' },
+            ].filter((d) => d.value > 0),
+        }],
+    };
+
+    // 部门资产柱状图
+    const deptMap = new Map<string, number>();
+    list.forEach((a) => {
+        deptMap.set(a.departmentName, (deptMap.get(a.departmentName) || 0) + 1);
+    });
+    deptChartOpt.value = {
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: [...deptMap.keys()] },
+        yAxis: { type: 'value' },
+        series: [{ type: 'bar', data: [...deptMap.values()], itemStyle: { color: '#409eff' } }],
+    };
+});
 </script>
 
 <style>
@@ -237,11 +167,9 @@ const ranks = [
     color: #999;
     padding: 0 20px;
 }
-
 .card-num {
     font-size: 30px;
 }
-
 .card-icon {
     font-size: 50px;
     width: 100px;
@@ -250,108 +178,25 @@ const ranks = [
     line-height: 100px;
     color: #fff;
 }
-
-.bg1 {
-    background: #2d8cf0;
-}
-
-.bg2 {
-    background: #64d572;
-}
-
-.bg3 {
-    background: #f25e43;
-}
-
-.bg4 {
-    background: #e9a745;
-}
-
-.color1 {
-    color: #2d8cf0;
-}
-
-.color2 {
-    color: #64d572;
-}
-
-.color3 {
-    color: #f25e43;
-}
-
-.color4 {
-    color: #e9a745;
-}
-
+.bg1 { background: #2d8cf0; }
+.bg2 { background: #64d572; }
+.bg3 { background: #f25e43; }
+.bg4 { background: #e9a745; }
+.color1 { color: #2d8cf0; }
+.color2 { color: #64d572; }
+.color3 { color: #f25e43; }
+.color4 { color: #e9a745; }
 .chart {
     width: 100%;
-    height: 400px;
+    height: 380px;
 }
-
 .card-header {
     padding-left: 10px;
     margin-bottom: 20px;
 }
-
 .card-header-title {
     font-size: 18px;
     font-weight: bold;
     margin-bottom: 5px;
-}
-
-.card-header-desc {
-    font-size: 14px;
-    color: #999;
-}
-
-.timeline-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 16px;
-    color: #000;
-}
-
-.timeline-time,
-.timeline-desc {
-    font-size: 12px;
-    color: #787878;
-}
-
-.rank-item {
-    display: flex;
-    align-items: center;
-    margin-bottom: 20px;
-}
-
-.rank-item-avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: #f2f2f2;
-    text-align: center;
-    line-height: 40px;
-    margin-right: 10px;
-}
-
-.rank-item-content {
-    flex: 1;
-}
-
-.rank-item-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    color: #343434;
-    margin-bottom: 10px;
-}
-
-.rank-item-desc {
-    font-size: 14px;
-    color: #999;
-}
-.map-chart {
-    width: 100%;
-    height: 350px;
 }
 </style>

@@ -1,0 +1,51 @@
+[
+  {
+    "id": "role-001",
+    "name": "超级管理员",
+    "code": "super_admin",
+    "description": "拥有系统所有权限",
+    "status": 1,
+    "permiss": [
+      "dashboard", "asset_list", "asset_category",
+      "system_user", "system_role", "system_menu",
+      "profile"
+    ],
+    "createdAt": "2025-01-01 00:00:00"
+  },
+  {
+    "id": "role-002",
+    "name": "系统管理员",
+    "code": "system_admin",
+    "description": "管理系统配置、用户和角色",
+    "status": 1,
+    "permiss": ["dashboard", "system_user", "system_role", "profile"],
+    "createdAt": "2025-01-01 00:00:00"
+  },
+  {
+    "id": "role-003",
+    "name": "资产管理员",
+    "code": "asset_admin",
+    "description": "管理资产台账和分类",
+    "status": 1,
+    "permiss": ["dashboard", "asset_list", "asset_category", "profile"],
+    "createdAt": "2025-01-01 00:00:00"
+  },
+  {
+    "id": "role-004",
+    "name": "部门管理员",
+    "code": "dept_admin",
+    "description": "管理本部门资产",
+    "status": 1,
+    "permiss": ["dashboard", "asset_list", "profile"],
+    "createdAt": "2025-01-01 00:00:00"
+  },
+  {
+    "id": "role-005",
+    "name": "普通员工",
+    "code": "employee",
+    "description": "查看个人资产",
+    "status": 1,
+    "permiss": ["dashboard", "profile"],
+    "createdAt": "2025-01-01 00:00:00"
+  }
+]

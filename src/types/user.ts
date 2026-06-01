@@ -1,16 +1,22 @@
 
 export interface User {
-    id: number;
-    name: string;
-    password: string;
-    email: string;
-    phone: string;
-    role: string;
-    date: string;
+  id: string
+  username: string
+  password?: string
+  realName: string
+  email: string
+  phone: string
+  departmentId: string
+  departmentName: string
+  roleIds: string[]
+  roleNames: string[]
+  avatar: string
+  status: 0 | 1
+  createdAt: string
 }
 
 export interface Register {
-    username: string;
-    password: string;
-    email: string;
+  username: string
+  password: string
+  email: string
 }

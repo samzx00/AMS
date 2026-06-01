@@ -15,12 +15,22 @@ app.use(router);
 for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
     app.component(key, component);
 }
-// 自定义权限指令
+
+// 自定义权限指令 — 支持单值 'dashboard' 或数组 ['super_admin', 'asset_admin']
 const permiss = usePermissStore();
 app.directive('permiss', {
     mounted(el, binding) {
-        if (binding.value && !permiss.key.includes(String(binding.value))) {
-            el['hidden'] = true;
+        if (!binding.value) return;
+        const keys: string[] = permiss.key;
+        if (Array.isArray(binding.value)) {
+            // 数组中任一命中即显示
+            if (!binding.value.some((v: string) => keys.includes(v))) {
+                el['hidden'] = true;
+            }
+        } else {
+            if (!keys.includes(String(binding.value))) {
+                el['hidden'] = true;
+            }
         }
     },
 });
