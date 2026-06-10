@@ -34,7 +34,7 @@
                     <el-link type="primary" @click="$router.push('/reset-pwd')">忘记密码</el-link>
                 </div>
                 <el-button class="login-btn" type="primary" size="large" @click="submitForm(login)">登录</el-button>
-                <p class="login-tips">测试账号: admin / lisi / wangwu / zhaoliu / sunqi (密码任意)</p>
+                <p class="login-tips">测试账号: admin / lisi / wangwu / zhaoliu / sunqi (admin密码admin123，其他123456)</p>
                 <p class="login-text">
                     没有账号？<el-link type="primary" @click="$router.push('/register')">立即注册</el-link>
                 </p>
@@ -50,6 +50,7 @@ import { usePermissStore } from '@/store/permiss';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
+import { login as loginApi } from '@/api/modules/auth';
 
 interface LoginInfo {
     username: string;
@@ -73,35 +74,45 @@ const rules: FormRules = {
 
 const permiss = usePermissStore();
 const login = ref<FormInstance>();
+const loading = ref(false);
 
-// 用户名 → 角色映射
-const userRoleMap: Record<string, string> = {
-    admin: 'super_admin',
-    lisi: 'system_admin',
-    wangwu: 'asset_admin',
-    zhaoliu: 'dept_admin',
-    sunqi: 'employee',
-};
-
-const submitForm = (formEl: FormInstance | undefined) => {
+const submitForm = async (formEl: FormInstance | undefined) => {
     if (!formEl) return;
-    formEl.validate((valid: boolean) => {
-        if (valid) {
-            ElMessage.success('登录成功');
+    const valid = await formEl.validate().catch(() => false);
+    if (valid) {
+        loading.value = true;
+        try {
+            // 调用后端登录 API
+            const res = await loginApi({
+                username: param.username,
+                password: param.password,
+            });
+            const { token, role, permissions } = res.data;
+
+            // 存储认证信息
+            localStorage.setItem('ams_token', token);
             localStorage.setItem('vuems_name', param.username);
-            const role = userRoleMap[param.username] || 'employee';
+            // 设置权限（兼容现有 store）
+            permiss.handleSet(permissions);
             permiss.setRole(role);
+
+            ElMessage.success('登录成功');
             router.push('/');
+
             if (checked.value) {
                 localStorage.setItem('login-param', JSON.stringify(param));
             } else {
                 localStorage.removeItem('login-param');
             }
-        } else {
-            ElMessage.error('登录失败');
-            return false;
+        } catch (error: any) {
+            const msg = error?.response?.data?.error || '用户名或密码错误';
+            ElMessage.error(msg);
+        } finally {
+            loading.value = false;
         }
-    });
+    } else {
+        ElMessage.error('请输入用户名和密码');
+    }
 };
 
 const tabs = useTabsStore();

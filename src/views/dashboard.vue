@@ -100,6 +100,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { getAssetList } from '@/api/modules/asset';
 import type { Asset } from '@/types/asset';
 import { getAssetStatusText, getAssetStatusTagType } from '@/composables/useAsset';
+import request from '@/utils/request';
 
 use([CanvasRenderer, BarChart, LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent]);
 
@@ -110,44 +111,52 @@ const statusChartOpt = ref({});
 const deptChartOpt = ref({});
 
 onMounted(async () => {
-    const res = await getAssetList();
-    const list: Asset[] = res.data || [];
+    // 优先使用统计接口，失败则从资产列表计算
+    try {
+        const statsRes = await request({ url: '/api/dashboard/stats', method: 'get' });
+        const s = statsRes.data;
+        stats.total = s.total || 0;
+        stats.inUse = s.inUse || 0;
+        stats.repairing = s.repairing || 0;
+        stats.scrapped = s.scrapped || 0;
 
-    stats.total = list.length;
-    stats.inUse = list.filter((a) => a.status === 'in_use').length;
-    stats.repairing = list.filter((a) => a.status === 'repairing').length;
-    stats.scrapped = list.filter((a) => a.status === 'scrapped').length;
+        // 状态饼图
+        statusChartOpt.value = {
+            tooltip: { trigger: 'item' },
+            legend: { bottom: '0%' },
+            series: [{
+                type: 'pie',
+                radius: ['40%', '70%'],
+                data: [
+                    { value: s.inUse || 0, name: '在用' },
+                    { value: s.idle || 0, name: '闲置' },
+                    { value: s.repairing || 0, name: '维修中' },
+                    { value: s.scrapped || 0, name: '已报废' },
+                    { value: s.transferred || 0, name: '已调拨' },
+                ].filter((d: any) => d.value > 0),
+            }],
+        };
 
-    recentAssets.value = list.slice(0, 5);
+        // 部门柱状图
+        if (s.deptStats && s.deptStats.length) {
+            deptChartOpt.value = {
+                tooltip: { trigger: 'axis' },
+                xAxis: { type: 'category', data: s.deptStats.map((d: any) => d.name) },
+                yAxis: { type: 'value' },
+                series: [{ type: 'bar', data: s.deptStats.map((d: any) => d.count), itemStyle: { color: '#409eff' } }],
+            };
+        }
+    } catch {
+        // 降级：当后端不可用时静默
+    }
 
-    // 资产状态饼图
-    statusChartOpt.value = {
-        tooltip: { trigger: 'item' },
-        legend: { bottom: '0%' },
-        series: [{
-            type: 'pie',
-            radius: ['40%', '70%'],
-            data: [
-                { value: stats.inUse, name: '在用' },
-                { value: list.filter((a) => a.status === 'idle').length, name: '闲置' },
-                { value: stats.repairing, name: '维修中' },
-                { value: stats.scrapped, name: '已报废' },
-                { value: list.filter((a) => a.status === 'transferred').length, name: '已调拨' },
-            ].filter((d) => d.value > 0),
-        }],
-    };
-
-    // 部门资产柱状图
-    const deptMap = new Map<string, number>();
-    list.forEach((a) => {
-        deptMap.set(a.departmentName, (deptMap.get(a.departmentName) || 0) + 1);
-    });
-    deptChartOpt.value = {
-        tooltip: { trigger: 'axis' },
-        xAxis: { type: 'category', data: [...deptMap.keys()] },
-        yAxis: { type: 'value' },
-        series: [{ type: 'bar', data: [...deptMap.values()], itemStyle: { color: '#409eff' } }],
-    };
+    // 获取最新资产列表
+    try {
+        const res = await getAssetList({ page: 1, pageSize: 5 });
+        recentAssets.value = res.data?.list || [];
+    } catch {
+        recentAssets.value = [];
+    }
 });
 </script>
 

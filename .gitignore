@@ -21,3 +21,9 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Claude Code
+.claude/
+
+# Maven build output
+ams-server/target/

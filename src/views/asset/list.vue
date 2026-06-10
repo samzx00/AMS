@@ -33,7 +33,7 @@ import { ElMessage } from 'element-plus';
 import { CirclePlusFilled } from '@element-plus/icons-vue';
 import type { Asset } from '@/types/asset';
 import { getAssetStatusText, getAssetStatusTagType, generateAssetCode } from '@/composables/useAsset';
-import { getAssetList } from '@/api/modules/asset';
+import { getAssetList, createAsset, updateAsset, deleteAsset } from '@/api/modules/asset';
 import TableCustom from '@/components/table-custom.vue';
 import TableDetail from '@/components/table-detail.vue';
 import TableSearch from '@/components/table-search.vue';
@@ -73,20 +73,20 @@ const columns = ref([
 const page = reactive({ index: 1, size: 10, total: 0 });
 const tableData = ref<Asset[]>([]);
 const getData = async () => {
-    const res = await getAssetList();
-    let list = res.data || [];
-    // 本地筛选
-    if (query.keyword) {
-        const kw = query.keyword.toLowerCase();
-        list = list.filter((a: Asset) =>
-            a.name.toLowerCase().includes(kw) || a.brand.toLowerCase().includes(kw) || a.model.toLowerCase().includes(kw)
-        );
+    try {
+        const res = await getAssetList({
+            keyword: query.keyword || undefined,
+            status: (query.status || undefined) as any,
+            page: page.index,
+            pageSize: page.size,
+        });
+        // 后端返回 { list, total, page, pageSize }
+        tableData.value = res.data?.list || [];
+        page.total = res.data?.total || 0;
+    } catch {
+        tableData.value = [];
+        page.total = 0;
     }
-    if (query.status) {
-        list = list.filter((a: Asset) => a.status === query.status);
-    }
-    tableData.value = list;
-    page.total = list.length;
 };
 getData();
 const changePage = (_val: number) => getData();
@@ -135,16 +135,19 @@ const editOptions: FormOption = {
         { type: 'input', label: '备注', prop: 'remark' },
     ]
 };
-const handleSave = (form: Partial<Asset>) => {
-    if (isEdit.value) {
-        const idx = tableData.value.findIndex((a: Asset) => a.id === form.id);
-        if (idx > -1) tableData.value[idx] = { ...tableData.value[idx], ...form };
-    } else {
-        tableData.value.unshift({ ...(form as Asset), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
-        page.total++;
+const handleSave = async (form: Partial<Asset>) => {
+    try {
+        if (isEdit.value) {
+            await updateAsset(form.id!, form);
+        } else {
+            await createAsset(form as any);
+        }
+        closeDialog();
+        ElMessage.success(isEdit.value ? '编辑成功' : '新增成功');
+        getData(); // 刷新列表
+    } catch (error: any) {
+        ElMessage.error(error?.response?.data?.error || '操作失败');
     }
-    closeDialog();
-    ElMessage.success(isEdit.value ? '编辑成功' : '新增成功');
 };
 const closeDialog = () => { visible.value = false; isEdit.value = false; };
 
@@ -175,9 +178,13 @@ const handleView = (row: Asset) => {
 };
 
 // 删除
-const handleDelete = (row: Asset) => {
-    tableData.value = tableData.value.filter((a: Asset) => a.id !== row.id);
-    page.total = tableData.value.length;
-    ElMessage.success('删除成功');
+const handleDelete = async (row: Asset) => {
+    try {
+        await deleteAsset(row.id);
+        ElMessage.success('删除成功');
+        getData(); // 刷新列表
+    } catch (error: any) {
+        ElMessage.error(error?.response?.data?.error || '删除失败');
+    }
 };
 </script>
